@@ -1,19 +1,17 @@
 import json,os,sys,random,urllib.request as u
 E=os.environ.get("MAKEFUN_ENV_URL") or sys.exit("MAKEFUN_ENV_URL is not set")
 def W(r,f):return r*4+(f>>1) if 0<=r<8 and 0<=f<8 else -1
-S=[W(q//4+1-d//2*2,(q&3)*2+(q//4&1)+2*(d%2)-1) for q in range(32) for d in range(4)]
-J=[W(q//4+2-d//2*4,(q&3)*2+(q//4&1)+4*(d%2)-2) for q in range(32) for d in range(4)]
-P=(-1,8,4,8,0,0,0,-1,1,5,5,2,4,7,7,3,6,10,10,7,11,14,14,10,15,16,16,16,0,0,0,-1)
-Q=(-6,0,3,-3,0,6,3,-3,0,6,9,3,6,12,9,3,3,9,12,6,3,9,6,0,-3,3,6,0,-3,3,0,-6)
-random.seed(1);Z=[random.getrandbits(64) for _ in range(129)]
-M=100000;T={};N=[0];L=[0]
-A=Exception
+S=[W(q//4+1-d//2*2,(q&3)*2+(q//4&1)+2*(d%2)-1)for q in range(32)for d in range(4)]
+J=[W(q//4+2-d//2*4,(q&3)*2+(q//4&1)+4*(d%2)-2)for q in range(32)for d in range(4)]
+P=[ord(c)-66 for c in"AJFJBBBACGGDFIIEHLLIMPPLQRRRBBBA"]
+Q=[ord(c)-71 for c in"AGJDGMJDGMPJMSPJJPSMJPMGDJMGDJGA"]
+random.seed(1);Z=list(map(random.getrandbits,[64]*129))
+M=100000;T={};N=[0];L=[0];I=[0]*256;Y=[0]*2048
 def e(b,w,k,s):
  m=p=n=0
- while b:
-  l=b&-b;q=l.bit_length()-1;b^=l;n+=1;v=k>>q&1;m+=150 if v else 100;p+=Q[q] if v else P[q]
- while w:
-  l=w&-w;q=l.bit_length()-1;w^=l;n+=1;v=k>>q&1;m-=150 if v else 100;p-=Q[31-q] if v else P[31-q]
+ for x,y in((b,1),(w,-1)):
+  while x:
+   l=x&-x;q=l.bit_length()-1;x^=l;n+=1;v=k>>q&1;z=q if y>0 else 31-q;m+=y*(150 if v else 100);p+=y*(Q[z] if v else P[z])
  v=m+p+m*(24-n)//96;return v if s==0 else -v
 def j(t,q,g,a,b,o,f,n,O,C):
  h=0
@@ -25,7 +23,7 @@ def j(t,q,g,a,b,o,f,n,O,C):
   else:j(t,l,g,a,b,o^1<<v,f^1<<v,w,O,C)
  if not h and n:O.append(t|q<<5|n<<11)
 def g(b,w,k,s):
- u=b if s==0 else w;f=w if s==0 else b;o=b|w;C=15<<28 if s==0 else 15;O=[]
+ u=b if s==0 else w;f=w if s==0 else b;o=b|w;C=15<<28*(1-s);O=[]
  v=u
  while v:
   l=v&-v;q=l.bit_length()-1;v^=l;c=k>>q&1;a=0 if c or s==0 else 2;B=3 if c or s else 1;j(q,q,c,a,B,o^1<<q,f,0,O,C)
@@ -48,7 +46,7 @@ def y(B,W,K,s,m,h,q):
  return B,W,K,h,0 if n else q+1
 def F(B,W,K,s,q,h,D,a,b,p):
  N[0]+=1
- if N[0]>L[0]:raise A
+ if N[0]>L[0]:raise Exception
  if q>=40:return 0
  m=g(B,W,K,s)
  if not m:return -M+p
@@ -62,7 +60,7 @@ def F(B,W,K,s,q,h,D,a,b,p):
    if t[1]==1 or t[1]==2 and x>=b or t[1]==3 and x<=a:return x
  o=[]
  for n in m:
-  t=n>>11;u=(1<<30) if n==v else (1<<29)+(t.bit_count()*2+(t&K).bit_count())*50+(n>>10&1)*1024 if t else (1<<28) if n>>10&1 else 0;o.append((-u,n))
+  t=n>>11;u=(1<<30) if n==v else (1<<29)+(t.bit_count()*2+(t&K).bit_count())*50+(n>>10&1)*1024 if t else (1<<28) if n>>10&1 else (1<<27) if n==I[p] or n==I[p+128] else Y[s*1024+(n&1023)];o.append((-u,n))
  o.sort();a0=a;B2=-M-1;w=m[0];f=1
  for _,n in o:
   R2,W2,K2,h2,q2=y(B,W,K,s,n,h,q)
@@ -71,7 +69,9 @@ def F(B,W,K,s,q,h,D,a,b,p):
   f=0
   if x>B2:B2=x;w=n
   if x>a:a=x
-  if a>=b:break
+  if a>=b:
+   if n<1024:I[p+128]=I[p];I[p]=n;Y[s*1024+(n&1023)]+=D*D
+   break
  x=B2+(p if B2>M-200 else -p if B2<-M+200 else 0);T[k]=(D,1+(B2>=b)+2*(B2<=a0),x,w);return B2
 def R(B,W,K,s,q,h):
  m=g(B,W,K,s)
@@ -86,7 +86,7 @@ def R(B,W,K,s,q,h):
     R2,W2,K2,h2,q2=y(B,W,K,s,n,h,q);x=-F(R2,W2,K2,s^1,q2,h2,d-1,-M-1,-a,1)
     if x>a:a=x;C.append((x,n))
     else:C.append((x-1,n))
-  except A:break
+  except:break
   C.sort(reverse=1);O=[n for _,n in C];X=O[0]
   if C[0][0]>=M-200:break
  return X
@@ -94,7 +94,7 @@ def V(p):
  t,s,q=p.split();s=0 if s=='b' else 1;q=int(q);B=W=K=0;v=Z[128] if s else 0
  for i,c in enumerate(t):
   if c=='.':continue
-  x=1<<i;u=c.isupper();w=2*(c in 'wW');v^=Z[(w+u)*32+i]
+  x=1<<i;u=c.isupper();w=c in'wW';v^=Z[(w*2+u)*32+i]
   if w:W|=x
   else:B|=x
   if u:K|=x
@@ -102,7 +102,7 @@ def V(p):
 def t(m,L):
  f=m&31;E2=m>>5&31;k=m>>11
  for s in L:
-  Q=[(ord(b)-49)*4+((ord(a)-97)>>1) for a,b in zip(s[0::2],s[1::2])]
+  Q=[ord(b)*4-196+(ord(a)-97)//2 for a,b in zip(s[0::2],s[1::2])]
   if Q[0]!=f or Q[-1]!=E2:continue
   V2=0
   for a,b in zip(Q,Q[1:]):
@@ -110,10 +110,8 @@ def t(m,L):
   if V2==k:return s
  return L[0]
 def p(a,b):
- Q=u.Request(E+a,json.dumps(b).encode())
- try:
-  with u.urlopen(Q) as z:return json.load(z)
- except:sys.exit(1)
+ r=u.Request(E+a,json.dumps(b).encode())
+ with u.urlopen(r) as z:return json.load(z)
 while 1:
  z=p("/game",{})
  if z["status"][0]=="d":break
